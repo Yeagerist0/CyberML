@@ -7,7 +7,6 @@ import pandas as pd
 from typing import Dict, List, Tuple, Optional
 from datetime import datetime, timedelta
 import matplotlib.pyplot as plt
-import seaborn as sns
 from sklearn.metrics import (
     precision_score, recall_score, f1_score, accuracy_score,
     precision_recall_curve, average_precision_score,
@@ -343,8 +342,15 @@ class EvaluationVisualizer:
         labels = labels or ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
         
         plt.figure(figsize=(10, 8))
-        sns.heatmap(cm, annot=True, fmt='d', cmap='Blues',
-                   xticklabels=labels, yticklabels=labels)
+        try:
+            import seaborn as sns
+            sns.heatmap(cm, annot=True, fmt='d', cmap='Blues',
+                       xticklabels=labels, yticklabels=labels)
+        except ImportError:
+            plt.imshow(cm, interpolation='nearest', cmap='Blues')
+            plt.colorbar()
+            plt.xticks(range(len(labels)), labels)
+            plt.yticks(range(len(labels)), labels)
         plt.title(title)
         plt.ylabel('Actual Risk Level')
         plt.xlabel('Predicted Risk Level')
