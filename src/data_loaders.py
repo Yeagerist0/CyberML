@@ -13,7 +13,13 @@ import hashlib
 
 def _read_data_file(path: Path) -> pd.DataFrame:
     """Read one supported source format without treating JSON Lines as CSV."""
-    if path.suffix.lower() in {'.json', '.jsonl'}:
+    suffix = path.suffix.lower()
+    if suffix == '.jsonl':
+        return pd.read_json(path, lines=True)
+    if suffix == '.json':
+        raw = path.read_text(encoding='utf-8').lstrip()
+        if raw.startswith('['):
+            return pd.read_json(path)
         return pd.read_json(path, lines=True)
     return pd.read_csv(path)
 

@@ -30,3 +30,12 @@ def test_directory_placeholder_uses_sample_data(tmp_path):
     records = DataAggregator(tmp_path).loaders["github_poc"].load()
 
     assert not records.empty
+
+
+def test_json_array_file_is_loaded_without_lines_mode(tmp_path):
+    path = tmp_path / "honeypot.json"
+    path.write_text(json.dumps([{"timestamp": "2026-12-01", "source_ip": "192.0.2.9"}]), encoding="utf-8")
+
+    records = HoneypotLoader(path).load()
+
+    assert records["source_ip"].tolist() == ["192.0.2.9"]
