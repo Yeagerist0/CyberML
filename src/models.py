@@ -364,6 +364,8 @@ class TemporalCrossValidator:
     """Time-series aware cross-validation for the risk models."""
     
     def __init__(self, n_splits: int = 5):
+        if n_splits < 2:
+            raise ValueError(f"n_splits must be >= 2, got {n_splits}")
         self.n_splits = n_splits
         
     def validate(self, model: HybridRiskPredictor, 
@@ -372,6 +374,11 @@ class TemporalCrossValidator:
         Perform temporal cross-validation.
         Uses expanding window to respect time ordering.
         """
+        if len(X) != len(y):
+            raise ValueError(f"X and y must have the same length ({len(X)} != {len(y)})")
+        if len(X) <= self.n_splits:
+            raise ValueError(f"Need more than {self.n_splits} samples for temporal CV, got {len(X)}")
+
         tscv = TimeSeriesSplit(n_splits=self.n_splits)
         
         metrics = {
@@ -387,9 +394,10 @@ class TemporalCrossValidator:
             X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
             y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
             
-            # Clone model for this fold
+            # Clone model configuration for this fold
             fold_model = HybridRiskPredictor(
-                classifier_type=model.classifier.model_type
+                classifier_type=model.classifier.model_type,
+                anomaly_contamination=model.anomaly_detector.contamination,
             )
             fold_model.fit(X_train, y_train, model.anomaly_features)
             

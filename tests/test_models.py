@@ -38,3 +38,27 @@ def test_anomaly_detector_probability_bounds():
     det = AnomalySignalDetector(contamination=0.2).fit(X)
     probs = det.get_anomaly_probability(X)
     assert np.all(probs >= 0.0) and np.all(probs <= 1.0)
+
+
+def test_temporal_cross_validator_validates_inputs_and_folds():
+    from src.models import HybridRiskPredictor, TemporalCrossValidator
+
+    with pytest.raises(ValueError, match="n_splits"):
+        TemporalCrossValidator(n_splits=1)
+
+    rng = np.random.default_rng(7)
+    X = pd.DataFrame({
+        "f1": rng.normal(0, 1, 30),
+        "f2": rng.normal(0, 1, 30),
+    })
+    y = pd.Series(([0, 1] * 15))
+    cv = TemporalCrossValidator(n_splits=3)
+    base = HybridRiskPredictor(classifier_type="logistic", anomaly_contamination=0.15)
+
+    with pytest.raises(ValueError, match="same length"):
+        cv.validate(base, X, y.iloc[:10])
+
+    metrics = cv.validate(base, X, y)
+    assert set(metrics.keys()) == {"accuracy", "precision_macro", "recall_macro", "f1_macro"}
+    assert all(len(v) == 3 for v in metrics.values())
+    assert all(0.0 <= score <= 1.0 for vals in metrics.values() for score in vals)
