@@ -35,7 +35,13 @@ class RiskPredictionEvaluator:
             y_pred: Predicted risk levels
             y_proba: Prediction probabilities (optional)
         """
+        y_true = np.asarray(y_true)
+        y_pred = np.asarray(y_pred)
+        if y_true.size == 0 or y_true.shape[0] != y_pred.shape[0]:
+            raise ValueError(f"y_true and y_pred must be non-empty and equal length ({y_true.shape[0]} vs {y_pred.shape[0]})")
+
         results = {}
+        label_indices = list(range(len(self.risk_labels)))
         
         # Basic metrics
         results['accuracy'] = accuracy_score(y_true, y_pred)
@@ -66,11 +72,11 @@ class RiskPredictionEvaluator:
         results['elevated_f1'] = f1_score(y_true_elevated, y_pred_elevated, zero_division=0)
         
         # Confusion matrix
-        results['confusion_matrix'] = confusion_matrix(y_true, y_pred)
+        results['confusion_matrix'] = confusion_matrix(y_true, y_pred, labels=label_indices)
         
         # Classification report
         results['classification_report'] = classification_report(
-            y_true, y_pred, target_names=self.risk_labels, zero_division=0
+            y_true, y_pred, labels=label_indices, target_names=self.risk_labels, zero_division=0
         )
         
         # Probability-based metrics if available
@@ -82,7 +88,13 @@ class RiskPredictionEvaluator:
     
     def _evaluate_probabilities(self, y_true: np.ndarray, y_proba: np.ndarray) -> Dict:
         """Evaluate probability calibration and AUC metrics."""
+        y_true = np.asarray(y_true)
+        y_pred = np.asarray(y_pred)
+        if y_true.size == 0 or y_true.shape[0] != y_pred.shape[0]:
+            raise ValueError(f"y_true and y_pred must be non-empty and equal length ({y_true.shape[0]} vs {y_pred.shape[0]})")
+
         results = {}
+        label_indices = list(range(len(self.risk_labels)))
         
         # One-vs-rest AUC for each class
         for i, label in enumerate(self.risk_labels):
